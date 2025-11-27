@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ML Scrim - Invitation Tournament</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts -->
+    <link
+        href="https://fonts.googleapis.com/css2?family=Teko:wght@400;500;600;700&family=Montserrat:wght@300;400;500;600&display=swap"
+        rel="stylesheet">
+
+    <style>
+        /* ---------- base fonts (keep your choices) ---------- */
+        body {
+            font-family: 'Montserrat', sans-serif;
+        }
+
+        .title-font {
+            font-family: 'Teko', sans-serif;
+            letter-spacing: 1px;
+        }
+
+        /* ---------- existing fade-in-up (preserve) ---------- */
+        @keyframes fade-in-up {
+            0% {
+                opacity: 0;
+                transform: translateY(35px);
+            }
+
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* make .fade-in-up trigger on-observe instead of always-on */
+        .fade-in-up {
+            opacity: 0;
+            transform: translateY(35px);
+            will-change: opacity, transform;
+        }
+
+        .fade-in-up.visible {
+            animation: fade-in-up 1s ease-out both;
+        }
+
+        /* ---------- neon text (keep but slightly more dynamic) ---------- */
+        @keyframes neonGlow {
+
+            0%,
+            100% {
+                text-shadow:
+                    0 0 10px rgba(59, 130, 246, 0.9),
+                    0 0 18px rgba(59, 130, 246, 0.6);
+            }
+
+            50% {
+                text-shadow:
+                    0 0 5px rgba(59, 130, 246, 0.5),
+                    0 0 10px rgba(59, 130, 246, 0.3);
+            }
+        }
+
+        .neon {
+            animation: neonGlow 3s ease-in-out infinite;
+        }
+
+        /* ---------- button glow & pulse ---------- */
+        @keyframes btnPulse {
+            0% {
+                transform: translateY(0) scale(1);
+                box-shadow: 0 0 0 rgba(250, 204, 21, 0.0);
+            }
+
+            50% {
+                transform: translateY(-2px) scale(1.03);
+                box-shadow: 0 0 18px rgba(250, 204, 21, 0.45);
+            }
+
+            100% {
+                transform: translateY(0) scale(1);
+                box-shadow: 0 0 0 rgba(250, 204, 21, 0.0);
+            }
+        }
+
+        .btn-glow {
+            transition: transform .16s ease, box-shadow .16s ease;
+            will-change: transform, box-shadow;
+        }
+
+        /* subtle idle pulse — applied via JS to avoid overpowering on load */
+        .btn-glow.pulse {
+            animation: btnPulse 2.2s ease-in-out infinite;
+        }
+
+        .btn-glow:hover {
+            box-shadow: 0 0 22px rgba(250, 204, 21, 0.9);
+            transform: translateY(-3px);
+        }
+
+        /* ---------- card hover glow (kept / enhanced) ---------- */
+        .card-glow,
+        .card-glow-y {
+            transition: transform .28s ease, box-shadow .28s ease;
+            will-change: transform, box-shadow;
+        }
+
+        .card-glow:hover {
+            box-shadow: 0 0 20px rgba(0, 120, 255, 0.6), inset 0 0 15px rgba(0, 120, 255, 0.18);
+            transform: translateY(-6px);
+        }
+
+        .card-glow-y:hover {
+            box-shadow: 0 0 20px rgba(255, 242, 0, 0.6), inset 0 0 15px rgba(255, 242, 0, 0.12);
+            transform: translateY(-6px);
+        }
+
+        /* ---------- slow zoom background (parallax feel) ---------- */
+        .bg-parallax {
+            background-attachment: fixed;
+            background-size: cover;
+            background-position: center;
+            transform-origin: center;
+            will-change: transform;
+            animation: slowZoom 30s ease-in-out infinite;
+        }
+
+        @keyframes slowZoom {
+            0% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.12);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        /* ---------- particle/bokeh elements (created by JS) ---------- */
+        .particle {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            border-radius: 999px;
+            filter: blur(2px);
+            opacity: 0.9;
+            pointer-events: none;
+            will-change: transform, opacity;
+            mix-blend-mode: screen;
+        }
+
+        /* create a subtle animated radial overlay (non-invasive) */
+        .hero-overlay {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background-image: radial-gradient(ellipse at 10% 10%, rgba(59, 130, 246, 0.06), transparent 8%),
+                radial-gradient(ellipse at 90% 80%, rgba(250, 204, 21, 0.04), transparent 8%);
+            z-index: 1;
+            mix-blend-mode: overlay;
+        }
+
+        /* ---------- split-title animation (we'll wrap letters via JS) ---------- */
+        .split-letter {
+            opacity: 0;
+            display: inline-block;
+            transform: translateY(20px);
+            transition: .35s ease;
+        }
+
+        .split-letter.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .split-second {
+            opacity: 0;
+            display: inline-block;
+            transform: scale(0.7);
+            transition: .2s ease;
+        }
+
+        .split-second.show {
+            opacity: 1;
+            transform: scale(1);
+            text-shadow:
+                0 0 8px rgba(255, 235, 59, 0.9),
+                0 0 14px rgba(255, 235, 59, 0.6);
+        }
+
+
+        @keyframes splitIn {
+            from {
+                opacity: 0;
+                transform: translateY(18px) rotateX(8deg);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) rotateX(0deg);
+            }
+        }
+
+        /* ---------- subtle animated gradient border on cards via pseudo-element ---------- */
+        .card-gradient {
+            position: relative;
+            z-index: 0;
+            overflow: visible;
+        }
+
+        .card-gradient::after {
+            content: "";
+            position: absolute;
+            inset: -2px;
+            z-index: -1;
+            border-radius: 14px;
+            background: linear-gradient(90deg, rgba(59, 130, 246, 0.08), rgba(99, 102, 241, 0.06), rgba(250, 204, 21, 0.06));
+            filter: blur(18px);
+            transition: opacity .4s ease;
+            opacity: 0.9;
+            pointer-events: none;
+            background-size: 300% 300%;
+            animation: cardBorderShift 8s ease-in-out infinite;
+        }
+
+        @keyframes cardBorderShift {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        /* ---------- responsive tweaks for performance on small screens ---------- */
+        @media (max-width: 640px) {
+            .particle {
+                display: none;
+            }
+
+            /* save perf on mobile */
+            .bg-parallax {
+                animation-duration: 60s;
+            }
+
+            /* much slower zoom */
+            .btn-glow.pulse {
+                animation-duration: 3.2s;
+            }
+        }
+    </style>
+</head>
+
+<body class="text-white bg-slate-950">
+
+    <!-- HOME -->
+    <section id="home" class="relative flex items-center justify-center min-h-screen overflow-hidden">
+        <!-- background image (kept path as requested) -->
+        <div class="absolute inset-0 bg-center bg-cover bg-parallax"
+            style="background-image: url('/client/public/lesley.webp');"></div>
+
+        <!-- gradient overlay -->
+        <div class="absolute inset-0 bg-gradient-to-br from-slate-900/80 via-slate-950/70 to-black/80"></div>
+
+        <!-- subtle overlay lights -->
+        <div class="hero-overlay"></div>
+
+        <!-- content (centered, constrained) -->
+        <div class="relative z-10 max-w-5xl px-6 mx-auto text-center fade-in-up">
+            <div class="mb-6">
+                <div
+                    class="inline-block px-4 py-2 text-sm font-semibold tracking-wider text-yellow-400 uppercase border rounded bg-yellow-500/20 border-yellow-500/30">
+                    Slot Terbatas !!!
+                </div>
+            </div>
+
+            <h1 class="mb-4 text-6xl font-extrabold tracking-tight uppercase title-font md:text-7xl lg:text-8xl">
+                <!-- We keep the original text but JS will split letters for animation at runtime -->
+                <span id="split-title-first"
+                    class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-blue-300 to-blue-400 neon">Scrim
+                    Offline</span>
+                <br />
+                <span id="split-title-second"
+                    class="text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 via-yellow-300 to-yellow-400">Invitation</span>
+            </h1>
+
+            <p class="mb-8 text-xl font-medium tracking-wide uppercase md:text-2xl text-blue-100/80">Mobile Legends:
+                Bang Bang</p>
+
+            <div class="flex flex-wrap justify-center gap-4 mb-12">
+                <div class="px-4 py-2 border rounded bg-white/10 backdrop-blur-sm border-white/10">14 Desember 2025
+                </div>
+                <div class="px-4 py-2 border rounded bg-white/10 backdrop-blur-sm border-white/10">10:00 WIB</div>
+                <div class="px-4 py-2 border rounded bg-white/10 backdrop-blur-sm border-white/10">Prize Pool Rp 100.000
+                </div>
+                 <a href="https://maps.app.goo.gl/BQdvjZMeqdzy3hdn7"><div class="px-4 py-2 border rounded bg-white/10 backdrop-blur-sm border-white/10 hover:bg-white/5">Sarvara Coffee &
+                    Chill space</div></a>
+            </div>
+
+            <div class="flex flex-col justify-center gap-4 sm:flex-row">
+                <a href="https://forms.gle/F3ybYPDrxqvdcPHm9" target="_blank"
+                    class="inline-block px-10 py-4 text-lg font-bold tracking-wide text-black uppercase rounded btn-glow bg-gradient-to-r from-yellow-500 to-yellow-600 hover:opacity-95">
+                    Daftar Sekarang
+                </a>
+                <a href="#rules"
+                    class="inline-block px-10 py-4 text-lg font-bold tracking-wide text-white uppercase border rounded bg-white/5 backdrop-blur-sm border-white/20 hover:bg-white/10">
+                    Lihat Peraturan
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Tournament Details (with background) -->
+    <section id="overview" class="relative py-20 md:py-28 bg-slate-950">
+        <div class="absolute inset-0 bg-slate-900/80"></div>
+        <div class="relative px-6 mx-auto text-white max-w-7xl fade-in-up">
+            <div class="mb-16 text-center">
+                <h2 class="text-3xl font-bold tracking-tight uppercase md:text-5xl">
+                    Detail <span class="text-blue-400">Turnamen</span>
+                </h2>
+            </div>
+
+            <div class="grid gap-6 md:grid-cols-4">
+                <div
+                    class="p-6 text-center transition border rounded bg-slate-800/50 border-slate-700 hover:bg-slate-700/70 card-glow card-gradient">
+                    <p class="mb-2 text-sm tracking-wide uppercase text-slate-400">Total Slots</p>
+                    <p class="text-3xl font-black">16</p>
+                    <p class="mt-1 text-xs text-slate-400">Tim</p>
+                </div>
+                <div
+                    class="p-6 text-center transition border rounded bg-slate-800/50 border-slate-700 hover:bg-slate-700/70 card-glow card-gradient">
+                    <p class="mb-2 text-sm tracking-wide uppercase text-slate-400">Format</p>
+                    <p class="text-3xl font-black">5v5</p>
+                    <p class="mt-1 text-xs text-slate-400">Best of 3</p>
+                </div>
+                <div
+                    class="p-6 text-center transition border rounded bg-slate-800/50 border-slate-700 hover:bg-slate-700/70 card-glow card-gradient">
+                    <p class="mb-2 text-sm tracking-wide uppercase text-slate-400">Prize Pool</p>
+                    <p class="text-3xl font-black">Rp 200.000</p>
+                    <p class="mt-1 text-xs text-slate-400">Total</p>
+                </div>
+                <div
+                    class="p-6 text-center transition border rounded bg-slate-800/50 border-slate-700 hover:bg-slate-700/70 card-glow card-gradient">
+                    <p class="mb-2 text-sm tracking-wide uppercase text-slate-400">Biaya Pendaftaran</p>
+                    <p class="text-3xl font-black">GRATIS</p>
+                    <p class="mt-1 text-xs text-slate-400">Tanpa Biaya</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Timeline (with background) -->
+    <section id="timeline" class="relative py-20 md:py-28 bg-slate-950">
+        <div class="absolute inset-0 bg-slate-900/80"></div>
+        <div class="relative px-6 mx-auto text-white max-w-7xl fade-in-up">
+            <h2 class="mb-16 text-3xl font-bold tracking-tight text-center uppercase md:text-5xl">
+                Jadwal <span class="text-yellow-300">Turnamen</span>
+            </h2>
+
+            <div class="grid gap-6 md:grid-cols-4">
+                <div class="p-6 border rounded bg-slate-800/50 border-slate-700 card-glow-y card-gradient">
+                    <p class="mb-2 text-sm font-semibold text-yellow-300">27 November–11 Desember</p>
+                    <h3 class="font-bold">Registrasi Dibuka</h3>
+                </div>
+                <div class="p-6 border rounded bg-slate-800/50 border-slate-700 card-glow-y card-gradient">
+                    <p class="mb-2 text-sm font-semibold text-yellow-300">Desember 12</p>
+                    <h3 class="font-bold">Konfirmasi Tim</h3>
+                </div>
+                <div class="p-6 border rounded bg-slate-800/50 border-slate-700 card-glow-y card-gradient">
+                    <p class="mb-2 text-sm font-semibold text-yellow-300">Desember 13</p>
+                    <h3 class="font-bold">Pengundian Bracket</h3>
+                </div>
+                <div class="p-6 border rounded bg-slate-800/50 border-slate-700 card-glow-y card-gradient">
+                    <p class="mb-2 text-sm font-semibold text-yellow-300">Desember 14</p>
+                    <h3 class="font-bold">Pertandingan</h3>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Rules (with background) -->
+    <section id="rules" class="relative py-20 md:py-28">
+        <div class="absolute inset-0 bg-center bg-cover" style="background-image: url('/client/public/515.png');"></div>
+        <div class="absolute inset-0 bg-slate-900/80"></div>
+
+        <div class="relative max-w-4xl px-6 mx-auto fade-in-up">
+            <h2 class="mb-12 text-3xl font-bold tracking-tight uppercase md:text-5xl">
+                Peraturan <span class="text-blue-400">Scrim</span>
+            </h2>
+
+            <div class="space-y-6 text-slate-300">
+                <div class="p-6 border rounded bg-slate-800/50 border-slate-700">
+                    <h3 class="mb-2 text-xl font-bold">Syarat Tim</h3>
+                    <p>Tim terdiri dari 5 pemain + maksimal 2 cadangan (boleh tanpa cadangan). 1 Team = 1 Squad (boleh
+                        berbeda squad).</p>
+                </div>
+
+                <div class="p-6 border rounded bg-slate-800/50 border-slate-700">
+                    <h3 class="mb-2 text-xl font-bold">Pengaturan & Hero</h3>
+                    <p>All Tier & All Hero. Mode: Custom Draft Pick. Skin On (bebas menggunakan skin atau tidak).</p>
+                </div>
+
+                <div class="p-6 border rounded bg-slate-800/50 border-slate-700">
+                    <h3 class="mb-2 text-xl font-bold">Jadwal & Room</h3>
+                    <p>Room dibuat oleh panitia. Masa toleransi keterlambatan 10 menit setelah juri berada di lobby.</p>
+                </div>
+
+                <div class="p-6 border rounded bg-slate-800/50 border-slate-700">
+                    <h3 class="mb-2 text-xl font-bold">Bukti & Pelaporan</h3>
+                    <p>Hasil pertandingan wajib di-screenshot. Pemenang WAJIB mengirimkan screenshot hasil pertandingan
+                        ke panitia segera setelah selesai.</p>
+                </div>
+
+                <div class="p-6 border rounded bg-slate-800/50 border-slate-700">
+                    <h3 class="mb-2 text-xl font-bold">Kebijakan Chat & Pause</h3>
+                    <p>No Pause. No Chat All — jika tetap melakukan chat all (sengaja atau tidak), panitia berhak
+                        langsung mendiskualifikasi tanpa peringatan dan pertandingan dianggap batal sesuai keputusan
+                        panitia.</p>
+                </div>
+
+                <div class="p-6 border rounded bg-slate-800/50 border-slate-700">
+                    <h3 class="mb-2 text-xl font-bold">Gangguan & Tanggung Jawab</h3>
+                    <p>Lag, bug, gangguan koneksi, ping tinggi, mati lampu, dan masalah teknis lainnya menjadi tanggung
+                        jawab panitia dan penyedia lokasi. Radio All (GG, WellPlayed), emote, sticker, taunting
+                        diperbolehkan.</p>
+                </div>
+
+                <div class="p-6 border rounded bg-slate-800/50 border-slate-700">
+                    <h3 class="mb-2 text-xl font-bold">ID & Keamanan</h3>
+                    <p>Jika ID ML error selama turnamen (banned, terhack, tabrakan, dll.) ID tersebut tidak dapat
+                        digantikan dengan ID lain selama turnamen berjalan.</p>
+                </div>
+
+                <div class="p-6 border rounded bg-slate-800/50 border-slate-700">
+                    <h3 class="mb-2 text-xl font-bold">Sistem Pertandingan</h3>
+                    <div class="text-slate-300">
+                        <ul class="pl-5 space-y-2 list-disc">
+                            <li><strong>Penyisihan:</strong> BO-1 (1 ronde). Draft pick sesuai bracket — posisi atas
+                                first pick, bawah second pick.</li>
+                            <li><strong>Perempat / Semi / Final:</strong> BO-3 (2 ronde); jika draw/seri, dimainkan
+                                ronde tambahan sesuai aturan (mode custom classic) sampai penentu pemenang.</li>
+                            <li><strong>Peraturan pick/ban:</strong> Mengikuti format Custom Draft Pick sesuai guideline
+                                panitia.</li>
+                            <li><strong>Player yang bermain:</strong> Harus sesuai dengan nama/nickname yang terdaftar.
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Requirements (no bg) -->
+    <section id="requirements" class="py-20 md:py-28 bg-slate-950">
+        <div class="max-w-4xl px-6 mx-auto fade-in-up">
+            <h2 class="mb-12 text-3xl font-bold tracking-tight uppercase md:text-5xl">
+                Persyaratan <span class="text-blue-400">Tim</span>
+            </h2>
+
+            <div class="grid gap-6 md:grid-cols-2">
+                <div class="p-6 border rounded bg-slate-800/50 border-slate-700">
+                    <h3 class="flex items-center gap-2 mb-4 font-bold">
+                        <span class="flex items-center justify-center w-6 h-6 text-sm bg-blue-500 rounded-full">✓</span>
+                        Syarat Tim
+                    </h3>
+                    <p class="text-slate-300">Setiap tim memiliki 5 anggota tim dan 2 cadangan maksimal.</p>
+                </div>
+                <div class="p-6 border rounded bg-slate-800/50 border-slate-700">
+                    <h3 class="flex items-center gap-2 mb-4 font-bold">
+                        <span class="flex items-center justify-center w-6 h-6 text-sm bg-blue-500 rounded-full">✓</span>
+                        Persyaratan Rank
+                    </h3>
+                    <p class="text-slate-300">All Tier</p>
+                </div>
+                <div class="p-6 border rounded bg-slate-800/50 border-slate-700">
+                    <h3 class="flex items-center gap-2 mb-4 font-bold">
+                        <span class="flex items-center justify-center w-6 h-6 text-sm bg-blue-500 rounded-full">✓</span>
+                        Pergantian Anggota
+                    </h3>
+                    <p class="text-slate-300">Anggota tim maksimal diganti h-1 sebelum hari pertandingan dengan
+                        konfirmasi ke panitia</p>
+                </div>
+                <div class="p-6 border rounded bg-slate-800/50 border-slate-700">
+                    <h3 class="flex items-center gap-2 mb-4 font-bold">
+                        <span class="flex items-center justify-center w-6 h-6 text-sm bg-blue-500 rounded-full">✓</span>
+                        Tim
+                    </h3>
+                    <p class="text-slate-300">1 Tim = 1 Squad</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact (with background) -->
+    <section id="contact" class="relative py-20 md:py-28">
+        <div class="absolute inset-0 bg-center bg-cover" style="background-image: url('/client/public/mlbb.webp');">
+        </div>
+        <div class="absolute inset-0 bg-slate-900/75"></div>
+
+        <div class="relative max-w-4xl px-6 mx-auto fade-in-up">
+            <h2 class="mb-12 text-3xl font-bold tracking-tight text-center uppercase md:text-5xl">
+                Hubungi <span class="text-blue-400">Kami</span>
+            </h2>
+
+            <div class="p-8 text-center border rounded bg-slate-800/60 border-slate-700">
+                <h3 class="mb-6 text-2xl font-bold">Komunitas ML Scrim</h3>
+                <p class="mb-8 text-slate-300">Punya pertanyaan? Hubungi kami melalui media sosial berikut</p>
+
+                <div class="flex flex-wrap justify-center gap-4">
+                    <a href="https://discord.gg/bcVyKNXc" target="_blank"
+                        class="px-6 py-2 font-semibold transition bg-blue-600 rounded hover:bg-blue-700">Discord</a>
+                    <a href="https://wa.me/6281394733570" target="_blank"
+                        class="px-6 py-2 font-semibold transition bg-blue-600 rounded hover:bg-blue-700">Whatsapp</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="py-6 border-t bg-slate-900 border-slate-700">
+        <div class="px-6 mx-auto text-center max-w-7xl">
+            <p class="text-sm text-slate-400">Hak Cipta © 2025 Komunitas Mobile Legend Sumedang. Semua hak dilindungi.
+            </p>
+        </div>
+    </footer>
+
+    <!-- ---------- JS: particles, split-title, intersection observer ---------- -->
+    <script>
+        (function () {
+            /* ---------- util: random helpers ---------- */
+            const rand = (min, max) => Math.random() * (max - min) + min;
+            const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+            /* ---------- particles: create subtle bokeh particles in hero ---------- */
+            const hero = document.getElementById('home');
+            if (hero) {
+                const particlesCount = window.innerWidth < 640 ? 0 : 10; // none on small screens
+                for (let i = 0; i < particlesCount; i++) {
+                    const p = document.createElement('span');
+                    p.className = 'particle';
+                    // color variants (blue / yellow / purple)
+                    const colorChoice = ['rgba(59,130,246,0.85)', 'rgba(250,204,21,0.75)', 'rgba(217,107,255,0.55)'];
+                    p.style.background = colorChoice[Math.floor(rand(0, colorChoice.length))];
+                    const size = rand(6, 18);
+                    p.style.width = size + 'px';
+                    p.style.height = size + 'px';
+                    // random position within hero
+                    p.style.left = rand(5, 95) + '%';
+                    p.style.top = rand(30, 85) + '%';
+                    // animation
+                    const duration = rand(6, 18);
+                    const translateX = rand(-40, 40);
+                    const translateY = rand(-80, -140);
+                    p.style.transition = `transform ${duration}s linear, opacity ${duration}s linear`;
+                    // initial transform
+                    p.style.transform = `translate3d(0,0,0)`;
+                    hero.appendChild(p);
+
+                    // trigger movement with slight stagger
+                    setTimeout(() => {
+                        p.style.transform = `translate3d(${translateX}px, ${translateY}px, 0)`;
+                        p.style.opacity = 0;
+                    }, rand(200, 1200));
+
+                    // loop by resetting after duration
+                    (function loopParticle(el, dur) {
+                        setInterval(() => {
+                            el.style.transition = 'none';
+                            el.style.opacity = 0.9;
+                            el.style.transform = 'translate3d(0,0,0)';
+                            el.style.left = rand(5, 95) + '%';
+                            el.style.top = rand(30, 85) + '%';
+                            // reflow to apply
+                            void el.offsetWidth;
+                            el.style.transition = `transform ${dur}s linear, opacity ${dur}s linear`;
+                            setTimeout(() => {
+                                el.style.transform = `translate3d(${rand(-40, 40)}px, ${rand(-80, -140)}px, 0)`;
+                                el.style.opacity = 0;
+                            }, 80);
+                        }, dur * 1000 + rand(500, 1800));
+                    })(p, duration);
+                }
+            }
+
+            /* ---------- split title: wrap letters for "Scrim" and "Invitation" ---------- */
+            const wrapLetters = (el) => {
+                if (!el) return;
+                const text = el.textContent.trim();
+                el.innerHTML = '';
+                const letters = Array.from(text);
+                letters.forEach((ch) => {
+                    const span = document.createElement('span');
+                    span.className = 'split-letter';
+                    span.textContent = ch;
+                    el.appendChild(span);
+                });
+
+                // reveal stagger
+                const spans = el.querySelectorAll('.split-letter');
+                spans.forEach((s, idx) => {
+                    setTimeout(() => s.classList.add('show'), 60 * idx + 150);
+                });
+            };
+
+            wrapLetters(document.getElementById('split-title-first'));
+            wrapLetters(document.getElementById('split-title-second'));
+
+            splitSecond(document.getElementById("split-title-second"));
+            function splitSecond(el) {
+                if (!el) return;
+                const text = el.textContent.trim();
+                el.innerHTML = '';
+                const letters = Array.from(text);
+                letters.forEach((ch) => {
+                    const span = document.createElement('span');
+                    span.className = 'split-second';
+                    span.textContent = ch;
+                    el.appendChild(span);
+                });
+
+                // reveal stagger
+                const spans = el.querySelectorAll('.split-second');
+                spans.forEach((s, idx) => {
+                    setTimeout(() => s.classList.add('show'), 80 * idx + 800);
+                });
+            }
+
+            /* ---------- intersection observer: fade-in-up elements on scroll ---------- */
+            const io = new IntersectionObserver((entries) => {
+                entries.forEach((e) => {
+                    if (e.isIntersecting) {
+                        e.target.classList.add('visible');
+                    }
+                });
+            }, {
+                threshold: 0.15
+            });
+
+            // observe existing elements that use fade-in-up
+            document.querySelectorAll('.fade-in-up').forEach((el) => io.observe(el));
+
+            /* ---------- add pulse behavior to primary button after a short delay ---------- */
+            const cta = document.querySelector('.btn-glow');
+            if (cta) {
+                // small delay so it's not jarring on load
+                setTimeout(() => cta.classList.add('pulse'), 900);
+                // remove pulse when user interacts
+                cta.addEventListener('pointerdown', () => cta.classList.remove('pulse'));
+                cta.addEventListener('mouseover', () => cta.classList.add('pulse'));
+                cta.addEventListener('mouseout', () => cta.classList.add('pulse'));
+            }
+
+            /* ---------- accessibility: reduce motion respect ---------- */
+            const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+            if (mq && mq.matches) {
+                // remove animation-heavy things
+                document.querySelectorAll('.particle').forEach(p => p.remove());
+                document.querySelectorAll('.split-letter').forEach(s => s.classList.add('show'));
+                if (cta) cta.classList.remove('pulse');
+                document.querySelectorAll('.bg-parallax').forEach(bg => bg.style.animation = 'none');
+            }
+
+            /* ---------- small performance safety: remove particle elements on visibility hidden ---------- */
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden) {
+                    document.querySelectorAll('.particle').forEach(p => p.style.transition = 'none');
+                } else {
+                    // let them resume naturally
+                }
+            });
+        })();
+    </script>
+</body>
+
+</html>
